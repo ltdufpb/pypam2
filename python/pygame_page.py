@@ -154,7 +154,7 @@ def _patch(pygame, page, look, keys):
     @functools.wraps(set_mode)
     def without_opengl(size=(0, 0), flags=0, *args, **kwargs):
         if flags & pygame.OPENGL:
-            raise pygame.error("O PyPAM 2 não tem OpenGL (gráficos 3D da placa de vídeo).")
+            raise pygame.error("O PyPAM2 não tem OpenGL (gráficos 3D da placa de vídeo).")
         page.post(json.dumps({"type": "keys", "keys": keys}))
         # A window here always fits the page.
         return set_mode(size, flags & ~pygame.RESIZABLE, *args, **kwargs)

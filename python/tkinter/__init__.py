@@ -1,4 +1,4 @@
-"""tkinter for PyPAM 2: the windows are drawn in the page. Written for PyPAM; it does not use Tcl/Tk."""
+"""tkinter for PyPAM2: the windows are drawn in the page. Written for PyPAM; it does not use Tcl/Tk."""
 
 import _page
 

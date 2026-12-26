@@ -1,4 +1,4 @@
-# PyPAM 2: a static site where Python runs in the browser.
+# PyPAM2: a static site where Python runs in the browser.
 PYTHON ?= python3
 PORT ?= 8000
 VENV = .venv/bin
@@ -8,7 +8,7 @@ VENV = .venv/bin
 help:
 	@echo "make setup       tools for the tests (only once)"
 	@echo "make site        create site/, which is what gets published"
-	@echo "make run         open PyPAM 2 on this computer: http://localhost:$(PORT)"
+	@echo "make run         open PyPAM2 on this computer: http://localhost:$(PORT)"
 	@echo "make test        run all the tests"
 	@echo "make native      compile native/blit.c again (needs clang and lld)"
 	@echo "make codemirror  build the editor again (needs npm)"

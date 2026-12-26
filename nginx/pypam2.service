@@ -1,5 +1,5 @@
 [Unit]
-Description=PyPAM 2
+Description=PyPAM2
 
 [Service]
 Type=exec

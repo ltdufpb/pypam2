@@ -1,10 +1,10 @@
-# Installing PyPAM 2 on Debian 13
+# Installing PyPAM2 on Debian 13
 
 For someone with an account that can use `sudo`, on the server. Run the commands in this order, from that account.
 
 **No program of a student runs on the server.** They run in the browsers of the students, and the server only delivers files. So there is no database, login or container: only one service, `pypam2`, which is a small nginx of its own.
 
-The machine can have other services. PyPAM 2 opens no port: the nginx of the machine receives the visits, together with those of the other sites, and passes them on. It needs its own domain or subdomain, not a folder of another site.
+The machine can have other services. PyPAM2 opens no port: the nginx of the machine receives the visits, together with those of the other sites, and passes them on. It needs its own domain or subdomain, not a folder of another site.
 
 ## Who does what
 
@@ -25,7 +25,7 @@ The machine can have other services. PyPAM 2 opens no port: the nginx of the mac
 
 The code belongs to `root` because `root` runs `publish.sh`. The account `pypam2` can change neither the code nor the site.
 
-A virtual machine only for PyPAM 2 is still the strongest isolation. Do not install it on the server of PyPAM 1.
+A virtual machine only for PyPAM2 is still the strongest isolation. Do not install it on the server of PyPAM1.
 
 ## Before you start
 
@@ -44,7 +44,7 @@ ls /etc/nginx/sites-enabled/                       # sites in nginx
 sudo certbot certificates                          # certificates
 ```
 
-The last two may not exist yet, and that is fine. Existing sites and certificates are not changed: PyPAM 2 gets its own certificate, with the name `pypam2`. About the first command:
+The last two may not exist yet, and that is fine. Existing sites and certificates are not changed: PyPAM2 gets its own certificate, with the name `pypam2`. About the first command:
 
 - **Nothing, or `nginx`**: continue.
 - **Another program**, such as `apache2`, `caddy` or `docker-proxy`: read [With another web server](#with-another-web-server) first.
@@ -64,7 +64,7 @@ sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 ```
 
-If it answers something else, or `command not found`, go on. If there is no active firewall, do not turn one on without first allowing SSH and the ports of all the other services. PyPAM 2 does not depend on it.
+If it answers something else, or `command not found`, go on. If there is no active firewall, do not turn one on without first allowing SSH and the ports of all the other services. PyPAM2 does not depend on it.
 
 ## 3. Account and code
 
@@ -84,7 +84,7 @@ Your own account cannot open `/home/pypam2` without `sudo`. This is on purpose.
 sudo /home/pypam2/pypam2/publish.sh
 ```
 
-The first time, it downloads about 80 MB, and checks the SHA-256 of each file. It ends with `Published. PyPAM 2 is active.`
+The first time, it downloads about 80 MB, and checks the SHA-256 of each file. It ends with `Published. PyPAM2 is active.`
 
 ## 5. Address and HTTPS
 
@@ -123,7 +123,7 @@ print("Hello,", name)
 
 Try it on a phone too.
 
-## Updating PyPAM 2
+## Updating PyPAM2
 
 ```bash
 sudo git -C /home/pypam2/pypam2 pull
@@ -133,7 +133,7 @@ sudo /home/pypam2/pypam2/publish.sh
 
 This does not touch the nginx of the machine nor the other sites.
 
-Students receive the new version the next time they open PyPAM 2 with internet, and it starts working at the opening after that.
+Students receive the new version the next time they open PyPAM2 with internet, and it starts working at the opening after that.
 
 There is nothing to back up: the files of the students are only on their own devices, and everything else can be installed again.
 
@@ -145,7 +145,7 @@ There is nothing to back up: the files of the students are only on their own dev
 | nginx answers "502 Bad Gateway" | The service `pypam2` is stopped: see the line above |
 | certbot does not get the certificate | The domain must point to this server, and port 80 must be reachable from outside |
 | The browser says that the certificate is not valid | Step 5 was not finished |
-| The page says that the browser cannot run PyPAM 2 | The browser is too old |
+| The page says that the browser cannot run PyPAM2 | The browser is too old |
 | A file is missing (404) | `sudo journalctl -u pypam2 -n 30`, and run `sudo /home/pypam2/pypam2/publish.sh` again |
 
 The service keeps no record of who visits it. Errors go to the system's journal, and may include the address of the visitor.
@@ -154,13 +154,13 @@ The service keeps no record of who visits it. Errors go to the system's journal,
 
 If the ports 80 and 443 belong to another program, the service `pypam2` is the same, and that program passes the visits on.
 
-- In step 2, install only `git python3 rsync nginx`. Then turn off the nginx of Debian, which would compete for the ports: `sudo systemctl disable --now nginx`. PyPAM 2 only needs the program.
+- In step 2, install only `git python3 rsync nginx`. Then turn off the nginx of Debian, which would compete for the ports: `sudo systemctl disable --now nginx`. PyPAM2 only needs the program.
 - Do steps 3 and 4.
 - Instead of step 5, create a site with HTTPS for the domain in your web server, which passes everything to the socket `/run/pypam2/http.sock` and **keeps the headers of the answers**. For example, in Caddy: `reverse_proxy unix//run/pypam2/http.sock`; in Apache, with `mod_proxy_http`: `ProxyPass "/" "unix:/run/pypam2/http.sock|http://localhost/"`.
 
 ## Removing
 
-This removes only PyPAM 2. nginx and certbot stay, because other sites may use them.
+This removes only PyPAM2. nginx and certbot stay, because other sites may use them.
 
 
 ```bash
@@ -173,4 +173,4 @@ sudo systemctl daemon-reload
 sudo userdel pypam2
 ```
 
-Browsers that already opened PyPAM 2 keep their copy, which goes on working without the server.
+Browsers that already opened PyPAM2 keep their copy, which goes on working without the server.

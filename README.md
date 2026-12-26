@@ -1,4 +1,4 @@
-# PyPAM 2 - Python on the student's device
+# PyPAM2 - Python on the student's device
 
 An online Python editor, made first for phones, where the programs run **in the browser of the student**. After the first visit it also works without internet, from an icon on the home screen. There is no login, and no program ever runs on the server.
 
@@ -8,7 +8,7 @@ An online Python editor, made first for phones, where the programs run **in the 
 - **Step-by-step view** of the last execution, by [python-program-visualizer](https://github.com/ltdufpb/python-program-visualizer).
 - **Files stay on the device**, in the browser, up to 100 MB. ZIP files and folders can be sent and downloaded.
 
-[PyPAM 1](https://github.com/ltdufpb/pypam) is the online platform: it runs the programs on the server and has login. PyPAM 2, the offline platform, began as a fork of it. Both have the same goal, to be a platform for learning, but they work in ways too different to share a repository.
+[PyPAM1](https://github.com/ltdufpb/pypam) is the online platform: it runs the programs on the server and has login. PyPAM2, the offline platform, began as a fork of it. Both have the same goal, to be a platform for learning, but they work in ways too different to share a repository.
 
 ## 💻 Running on your computer
 
@@ -55,14 +55,14 @@ Add the name to `PACKAGES` in `build.py`, if [Pyodide has it](https://pyodide.or
 
 ## 🚀 Publishing
 
-[INSTALL.md](INSTALL.md) explains how to install PyPAM 2 on a server with Debian 13, from scratch, and how to update it. Use a server without PyPAM 1.
+[INSTALL.md](INSTALL.md) explains how to install PyPAM2 on a server with Debian 13, from scratch, and how to update it. Use a server without PyPAM1.
 
-Students receive a new version the next time they open PyPAM 2 with internet, and it starts working at the opening after that. Only the files that changed are downloaded.
+Students receive a new version the next time they open PyPAM2 with internet, and it starts working at the opening after that. Only the files that changed are downloaded.
 
 ## 🔒 Security
 
 - Programs run inside the browser's own protection, on the device of the student. The server only delivers files.
-- A program received from someone else cannot send files anywhere: the page and Python only connect to the address of PyPAM 2, and nothing there accepts data. The program does not reach the storage of the browser either.
+- A program received from someone else cannot send files anywhere: the page and Python only connect to the address of PyPAM2, and nothing there accepts data. The program does not reach the storage of the browser either.
 - What a program sends to the page is checked before it is used.
 - `build.py` accepts only the exact versions it knows, by their SHA-256.
 

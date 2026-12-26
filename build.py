@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Creates site/, the folder that is published: a static site, with everything that PyPAM 2 needs.
+"""Creates site/, the folder that is published: a static site, with everything that PyPAM2 needs.
 
 Pyodide and the packages are downloaded once to cache/, and their SHA-256 is always checked.
 To add a package that Pyodide has, write its name in PACKAGES and run `make site`.

@@ -1,6 +1,6 @@
 {
-  "name": "PyPAM 2",
-  "short_name": "PyPAM 2",
+  "name": "PyPAM2",
+  "short_name": "PyPAM2",
   "description": "Programe em Python no seu aparelho, também sem internet.",
   "lang": "pt-BR",
   "start_url": "./",

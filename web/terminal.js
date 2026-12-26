@@ -95,7 +95,7 @@ async function start() {
     showView("terminal-view");
     termInput.focus();
     if (!globalThis.crossOriginIsolated) {
-        write("[Este navegador não consegue executar o PyPAM 2. Atualize-o, ou abra o PyPAM 2 por HTTPS.]");
+        write("[Este navegador não consegue executar o PyPAM2. Atualize-o, ou abra o PyPAM2 por HTTPS.]");
         return cursor.remove();
     }
 

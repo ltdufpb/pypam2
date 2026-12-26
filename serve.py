@@ -38,5 +38,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    print(f"PyPAM 2 at http://localhost:{port}")
+    print(f"PyPAM2 at http://localhost:{port}")
     http.server.ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=SITE)).serve_forever()

@@ -19,7 +19,7 @@ def png(width, height, pixels):
 def read_png(data):
     width, height, depth, kind, _, _, interlaced = struct.unpack(">IIBBBBB", data[16:29])
     if interlaced:
-        raise TclError("o PyPAM 2 não lê os pixels de PNG entrelaçado")
+        raise TclError("o PyPAM2 não lê os pixels de PNG entrelaçado")
     at, packed, palette, transparent = 8, b"", b"", b""
     while at < len(data):
         size, name = struct.unpack(">I4s", data[at:at + 8])

@@ -114,7 +114,7 @@ def prepare_modules(files, name):
     import threading
 
     def start(self):
-        raise RuntimeError("O PyPAM 2 não executa threads (módulo threading).")
+        raise RuntimeError("O PyPAM2 não executa threads (módulo threading).")
     threading.Thread.start = start
 
     import event_loop

@@ -24,7 +24,7 @@ class TclError(Exception):
 
 
 def missing(what):
-    return TclError(f"o PyPAM 2 ainda não tem {what}")
+    return TclError(f"o PyPAM2 ainda não tem {what}")
 
 
 class EventType(enum.StrEnum):

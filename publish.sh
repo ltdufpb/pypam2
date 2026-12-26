@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs or updates PyPAM 2 on a server. Run with sudo; see INSTALL.md.
+# Installs or updates PyPAM2 on a server. Run with sudo; see INSTALL.md.
 #
 # Root only copies files and controls the service. The account "pypam2" does the rest: it downloads and builds, and nginx
 # runs as it. So nothing that was downloaded by the build runs as root.
@@ -38,4 +38,4 @@ systemctl enable --quiet pypam2
 systemctl restart pypam2
 sleep 1
 systemctl is-active --quiet pypam2 || { echo "The service did not start: sudo journalctl -u pypam2 -n 30" >&2; exit 1; }
-echo "Published. PyPAM 2 is active."
+echo "Published. PyPAM2 is active."
