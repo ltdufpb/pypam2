@@ -6,6 +6,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+NAME="$(basename "$HERE")"
 HOME2="$(dirname "$HERE")"
 BUILD="$HOME2/build"
 CONFIG=/etc/pypam2
@@ -22,12 +23,12 @@ as_pypam2() {
         -p SystemCallFilter=@system-service -p MemoryMax=1G -p Nice=15 "$@"
 }
 
-as_pypam2 rsync -a --delete --exclude=.git --exclude=/pypam/cache --exclude='/pypam/site*' "$HERE" "$HOME2/python-program-visualizer" "$BUILD/"
-as_pypam2 python3 "$BUILD/$(basename "$HERE")/build.py"
+as_pypam2 rsync -a --delete --exclude=.git --exclude="/$NAME/cache" --exclude="/$NAME/site*" "$HERE" "$HOME2/python-program-visualizer" "$BUILD/"
+as_pypam2 python3 "$BUILD/$NAME/build.py"
 
 # Links are not copied: they could lead outside the site.
 mkdir -p "$SITE"
-rsync -rt --no-links --delete --delay-updates --chown=root:root --chmod=D755,F644 "$BUILD/$(basename "$HERE")/site/" "$SITE/"
+rsync -rt --no-links --delete --delay-updates --chown=root:root --chmod=D755,F644 "$BUILD/$NAME/site/" "$SITE/"
 
 install -d -m 755 "$CONFIG"
 install -m 644 "$HERE/nginx/pypam2.conf" "$CONFIG/nginx.conf"

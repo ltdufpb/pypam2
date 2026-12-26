@@ -8,7 +8,7 @@ An online Python editor, made first for phones, where the programs run **in the 
 - **Step-by-step view** of the last execution, by [python-program-visualizer](https://github.com/ltdufpb/python-program-visualizer).
 - **Files stay on the device**, in the browser, up to 100 MB. ZIP files and folders can be sent and downloaded.
 
-PyPAM 1, which runs the programs on the server and has login, is on the branch `main`.
+[PyPAM 1](https://github.com/ltdufpb/pypam) is the online platform: it runs the programs on the server and has login. PyPAM 2, the offline platform, began as a fork of it. Both have the same goal, to be a platform for learning, but they work in ways too different to share a repository.
 
 ## 💻 Running on your computer
 

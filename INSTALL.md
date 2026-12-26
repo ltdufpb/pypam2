@@ -17,7 +17,7 @@ The machine can have other services. PyPAM 2 opens no port: the nginx of the mac
 
 | Folder | Belongs to | |
 | :--- | :--- | :--- |
-| `/home/pypam2/pypam` | `root` | the code |
+| `/home/pypam2/pypam2` | `root` | the code |
 | `/home/pypam2/python-program-visualizer` | `root` | the step-by-step view |
 | `/home/pypam2/build` | `pypam2` | a copy of both, where the site is built |
 | `/var/www/pypam2` | `root` | the finished site, which the service only reads |
@@ -72,7 +72,7 @@ If it answers something else, or `command not found`, go on. If there is no acti
 sudo useradd --system --user-group --no-create-home --home-dir /home/pypam2 --shell /usr/sbin/nologin pypam2
 sudo install -d -o root -g pypam2 -m 750 /home/pypam2
 sudo install -d -o pypam2 -g pypam2 -m 700 /home/pypam2/build
-sudo git -C /home/pypam2 clone --branch pypam2 https://github.com/ltdufpb/pypam.git
+sudo git -C /home/pypam2 clone https://github.com/ltdufpb/pypam2.git
 sudo git -C /home/pypam2 clone https://github.com/ltdufpb/python-program-visualizer.git
 ```
 
@@ -81,7 +81,7 @@ Your own account cannot open `/home/pypam2` without `sudo`. This is on purpose.
 ## 4. Build and publish
 
 ```bash
-sudo /home/pypam2/pypam/publish.sh
+sudo /home/pypam2/pypam2/publish.sh
 ```
 
 The first time, it downloads about 80 MB, and checks the SHA-256 of each file. It ends with `Published. PyPAM 2 is active.`
@@ -93,7 +93,7 @@ Write your domain and e-mail in the first two lines:
 ```bash
 DOMAIN=pypam2.example.com
 EMAIL=you@example.com
-sudo sed "s/DOMAIN/$DOMAIN/" /home/pypam2/pypam/nginx/site.conf | sudo tee /etc/nginx/sites-available/pypam2 > /dev/null
+sudo sed "s/DOMAIN/$DOMAIN/" /home/pypam2/pypam2/nginx/site.conf | sudo tee /etc/nginx/sites-available/pypam2 > /dev/null
 sudo ln -s /etc/nginx/sites-available/pypam2 /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx --cert-name pypam2 -d "$DOMAIN" -m "$EMAIL" --agree-tos --no-eff-email --redirect --non-interactive
@@ -126,9 +126,9 @@ Try it on a phone too.
 ## Updating PyPAM 2
 
 ```bash
-sudo git -C /home/pypam2/pypam pull
+sudo git -C /home/pypam2/pypam2 pull
 sudo git -C /home/pypam2/python-program-visualizer pull
-sudo /home/pypam2/pypam/publish.sh
+sudo /home/pypam2/pypam2/publish.sh
 ```
 
 This does not touch the nginx of the machine nor the other sites.
@@ -146,7 +146,7 @@ There is nothing to back up: the files of the students are only on their own dev
 | certbot does not get the certificate | The domain must point to this server, and port 80 must be reachable from outside |
 | The browser says that the certificate is not valid | Step 5 was not finished |
 | The page says that the browser cannot run PyPAM 2 | The browser is too old |
-| A file is missing (404) | `sudo journalctl -u pypam2 -n 30`, and run `sudo /home/pypam2/pypam/publish.sh` again |
+| A file is missing (404) | `sudo journalctl -u pypam2 -n 30`, and run `sudo /home/pypam2/pypam2/publish.sh` again |
 
 The service keeps no record of who visits it. Errors go to the system's journal, and may include the address of the visitor.
 
