@@ -59,13 +59,19 @@
 
 <div id="sheet" hidden>
     <div id="sheet-box" role="dialog" aria-label="Meus arquivos">
-        <div class="sheet-actions">
+        <div class="sheet-actions" id="file-actions">
             <button id="new-file" class="btn btn-primary">+ Novo</button>
-            <button id="upload-file" class="btn btn-secondary">Enviar</button>
+            <button id="upload-file" class="btn btn-secondary" title="Enviar arquivos ou um ZIP">Enviar</button>
             <button id="upload-folder" class="btn btn-secondary">Enviar pasta</button>
+            <button id="choose" class="btn btn-secondary" title="Escolher arquivos e pastas para baixar em um ZIP">Selecionar</button>
             <button class="header-btn" aria-label="Fechar" id="close-sheet">✕</button>
             <input type="file" id="upload" multiple hidden>
             <input type="file" id="upload-directory" webkitdirectory hidden>
+        </div>
+        <div class="sheet-actions" id="choose-actions" hidden>
+            <button id="download-chosen" class="btn btn-primary">Baixar ZIP</button>
+            <button id="choose-all" class="btn btn-secondary">Tudo</button>
+            <button id="choose-cancel" class="btn btn-secondary">Cancelar</button>
         </div>
         <p id="folder-path"></p>
         <ul id="file-list"></ul>

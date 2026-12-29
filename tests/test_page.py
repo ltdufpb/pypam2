@@ -239,6 +239,55 @@ def test_files_folders_and_zip(page):
     page.until("listFiles().then((files) => !files.some((file) => file.name.startsWith('jogo/')))")
 
 
+def test_sharing_a_game_in_a_zip(both):
+    sprite, sound = bytes(range(256)) * 4, b"RIFF" + bytes(500)
+    game = {"cobra.py": "print(len(open('imagens/cobra.png', 'rb').read()), len(open('som.wav', 'rb').read()))", "imagens/cobra.png": sprite, "imagens/fundo/1.png": sprite, "som.wav": sound}
+    both.evaluate("(files) => writeFiles(files.map(([name, data]) => ({name, data: new Uint8Array(data)})))",
+                  [[name, list(data.encode() if isinstance(data, str) else data)] for name, data in {**game, "som.wav.txt": "x", "imagens2/x.png": "x"}.items()])
+    both.click("#file-button")
+    assert both.is_hidden("#choose-actions")
+    both.click("#choose")
+    assert both.is_hidden("#file-actions") and both.is_disabled("#download-chosen")
+    assert both.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    both.click("#choose-all")
+    assert both.inner_text("#download-chosen") == "Baixar ZIP (6)"
+    both.click("#choose-all")
+    assert both.is_disabled("#download-chosen")
+    for name in ("cobra.py", "imagens/", "som.wav"):
+        both.check(f"#file-list input[value='{name}']")
+    both.answers = ["Jogo da cobra.zip"]
+    with both.expect_download() as download:
+        both.click("#download-chosen")
+    assert download.value.suggested_filename == "Jogo da cobra.zip"
+    data = Path(download.value.path()).read_bytes()
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert archive.testzip() is None
+        assert {name: archive.read(name) for name in archive.namelist()} == {**game, "cobra.py": game["cobra.py"].encode()}
+    both.wait_for_selector("#file-actions", state="visible")
+    # Whoever receives it gets a folder, where the game finds its files.
+    both.set_input_files("#upload", {"name": "Jogo da cobra.zip", "mimeType": "application/zip", "buffer": data})
+    both.click("button[aria-label='Abrir a pasta Jogo da cobra/']")
+    both.click("button[aria-label='Abrir Jogo da cobra/cobra.py']")
+    both.until("current === 'Jogo da cobra/cobra.py'")
+    both.start()
+    assert both.finish().startswith("1024 504\n")
+    # Inside a folder, the names in the ZIP do not include it, and its name is the suggestion.
+    both.click("#back")
+    both.click("#file-button")
+    both.click("#choose")
+    both.check("#file-list input[value='Jogo da cobra/imagens/']")
+    both.check("#file-list input[value='Jogo da cobra/som.wav']")
+    assert both.is_hidden("#folder-path button")
+    suggested = []
+    both.on("dialog", lambda dialog: suggested.append(dialog.default_value))
+    both.answers = ["Jogo da cobra"]
+    with both.expect_download() as download:
+        both.click("#download-chosen")
+    assert suggested == ["Jogo da cobra"]
+    with zipfile.ZipFile(download.value.path()) as archive:
+        assert sorted(archive.namelist()) == ["imagens/cobra.png", "imagens/fundo/1.png", "som.wav"]
+
+
 def test_new_file_rename_and_reload(page):
     page.click("#file-button")
     page.answers = ["soma"]

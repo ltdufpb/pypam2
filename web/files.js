@@ -8,6 +8,7 @@ const FIRST_FILE = "programa.py";
 let database = null;
 let current = null;     // name of the file in the editor
 let folder = "";        // the one shown in the list: "" or "jogo/"
+let choosing = false;   // the list shows boxes, to choose what goes in a ZIP
 
 function openDatabase() {
     database ??= new Promise((resolve, reject) => {
@@ -121,7 +122,7 @@ async function receiveFile(name, data) {
 async function openSheet() {
     await saveCurrent();
     folder = current.slice(0, current.lastIndexOf("/") + 1);
-    await showList();
+    await choose(false);
     byId("sheet").hidden = false;
 }
 
@@ -150,6 +151,17 @@ function span(text) {
     return made;
 }
 
+// A row to choose a file or a folder, whose path ends in "/"
+function choice(path, label, size) {
+    const row = document.createElement("label"), box = document.createElement("input");
+    row.className = "header-btn open";
+    box.type = "checkbox";
+    box.value = path;
+    box.onchange = showChosen;
+    row.append(box, span(label), span(shownSize(size)));
+    return row;
+}
+
 async function showList() {
     const files = await listFiles(), folders = new Map(), here = [];
     for (const file of files) {
@@ -164,8 +176,9 @@ async function showList() {
     if (folder && !here.length && !folders.size) return openFolder("");     // its last file was removed
     here.sort((a, b) => isProgram(b.name) - isProgram(a.name) || a.name.localeCompare(b.name));
     const rows = [...folders].sort(([a], [b]) => a.localeCompare(b)).map(([name, size]) => {
-        const path = folder + name, item = document.createElement("li");
-        item.append(button([span(`📁 ${name.slice(0, -1)}`), span(shownSize(size))], `Abrir a pasta ${name}`, () => openFolder(path), "open"),
+        const path = folder + name, item = document.createElement("li"), label = `📁 ${name.slice(0, -1)}`;
+        if (choosing) item.append(choice(path, label, size));
+        else item.append(button([span(label), span(shownSize(size))], `Abrir a pasta ${name}`, () => openFolder(path), "open"),
             button("⤓", `Baixar a pasta ${name}`, () => downloadFolder(path)),
             button("✕", `Excluir a pasta ${name}`, () => removeFolder(path)));
         return item;
@@ -173,16 +186,24 @@ async function showList() {
     rows.push(...here.map(({name, data}) => {
         const item = document.createElement("li");
         item.classList.toggle("current", name === current);
-        item.append(button([span(name.slice(folder.length)), span(shownSize(data.length))], `Abrir ${name}`, () => openFile(name), "open"),
+        if (choosing) item.append(choice(name, name.slice(folder.length), data.length));
+        else item.append(button([span(name.slice(folder.length)), span(shownSize(data.length))], `Abrir ${name}`, () => openFile(name), "open"),
             button("✎", `Renomear ${name}`, () => renameFile(name)),
             button("⤓", `Baixar ${name}`, () => download(name)),
             button("✕", `Excluir ${name}`, () => removeFile(name)));
         return item;
     }));
     byId("file-list").replaceChildren(...rows);
-    byId("folder-path").replaceChildren(...(folder ? [button("← Voltar", "Voltar à pasta anterior", () => openFolder(folder.replace(/[^/]*\/$/, ""))), span(folder.slice(0, -1))] : []));
+    const previous = button("← Voltar", "Voltar à pasta anterior", () => openFolder(folder.replace(/[^/]*\/$/, "")));
+    byId("folder-path").replaceChildren(...(folder ? [...(choosing ? [] : [previous]), span(folder.slice(0, -1))] : []));
+    byId("file-actions").hidden = choosing;
+    byId("choose-actions").hidden = !choosing;
+    if (choosing) {
+        byId("sheet-note").textContent = "Marque o que vai no ZIP: o programa e também suas imagens e seus sons. Quem receber o ZIP toca em Enviar para abri-lo no PyPAM2.";
+        return showChosen();
+    }
     const used = files.reduce((total, file) => total + file.data.length, 0);
-    byId("sheet-note").textContent = `${shownSize(used)} de ${MAX_BYTES / 2 ** 20} MB. Os arquivos ficam só neste aparelho e neste navegador. Baixe os importantes.`;
+    byId("sheet-note").textContent = `${shownSize(used)} de ${MAX_BYTES / 2 ** 20} MB. Os arquivos ficam só neste aparelho e neste navegador. Baixe os importantes. Um ZIP enviado vira uma pasta.`;
 }
 
 function openFolder(path) {
@@ -247,8 +268,45 @@ function save(name, data) {
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 const download = async (name) => save(name, (await readFile(name)).data);
-const downloadFolder = async (path) => save(`${path.slice(0, -1).split("/").pop()}.zip`,
-    makeZip((await listFiles()).filter((file) => file.name.startsWith(path)).map((file) => ({name: file.name.slice(folder.length), data: file.data}))));
+
+// The names in the ZIP are those of the list: they do not include the folder that is open.
+async function downloadZip(name, paths) {
+    const files = (await listFiles()).filter((file) => paths.some((path) => path.endsWith("/") ? file.name.startsWith(path) : file.name === path));
+    save(`${name}.zip`, makeZip(files.map((file) => ({name: file.name.slice(folder.length), data: file.data}))));
+}
+const folderName = (path) => path.slice(0, -1).split("/").pop();
+const downloadFolder = (path) => downloadZip(folderName(path), [path]);
+
+// Choosing what to download in one ZIP
+
+function choose(on) {
+    choosing = on;
+    return showList();
+}
+
+const boxes = () => [...byId("file-list").querySelectorAll("input")];
+const chosenPaths = () => boxes().filter((box) => box.checked).map((box) => box.value);
+
+function showChosen() {
+    const {length} = chosenPaths();
+    byId("download-chosen").textContent = length ? `Baixar ZIP (${length})` : "Baixar ZIP";
+    byId("download-chosen").disabled = !length;
+}
+
+function chooseAll() {
+    const all = boxes(), on = all.some((box) => !box.checked);
+    for (const box of all) box.checked = on;
+    showChosen();
+}
+
+async function downloadChosen() {
+    const paths = chosenPaths(), [first] = paths;
+    const one = paths.length === 1 && (first.endsWith("/") ? folderName(first) : first.slice(folder.length).replace(/\.[^.]*$/, ""));
+    const name = askName("Nome do arquivo ZIP:", one || (folder ? folderName(folder) : "projeto"));
+    if (!name) return;
+    await downloadZip(name.replace(/\.zip$/i, ""), paths);
+    return choose(false);
+}
 
 // Receives files, folders and ZIP files, which become folders.
 async function receiveUpload(chosen) {
