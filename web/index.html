@@ -59,21 +59,29 @@
 
 <div id="sheet" hidden>
     <div id="sheet-box" role="dialog" aria-label="Meus arquivos">
-        <div class="sheet-actions" id="file-actions">
+        <!-- data-mode: when each part appears (see manager.js) -->
+        <div class="sheet-actions" id="file-actions" data-mode="list">
             <button id="new-file" class="btn btn-primary">+ Novo</button>
             <button id="upload-file" class="btn btn-secondary" title="Enviar arquivos ou um ZIP">Enviar</button>
             <button id="upload-folder" class="btn btn-secondary">Enviar pasta</button>
-            <button id="choose" class="btn btn-secondary" title="Escolher arquivos e pastas para baixar em um ZIP">Selecionar</button>
+            <button id="choose" class="btn btn-secondary" title="Escolher arquivos e pastas">Selecionar</button>
             <button class="header-btn" aria-label="Fechar" id="close-sheet">✕</button>
             <input type="file" id="upload" multiple hidden>
             <input type="file" id="upload-directory" webkitdirectory hidden>
         </div>
-        <div class="sheet-actions" id="choose-actions" hidden>
+        <div class="sheet-actions" id="choose-actions" data-mode="choosing" hidden>
             <button id="download-chosen" class="btn btn-primary">Baixar ZIP</button>
-            <button id="choose-all" class="btn btn-secondary">Tudo</button>
-            <button id="choose-cancel" class="btn btn-secondary">Cancelar</button>
         </div>
-        <p id="folder-path"></p>
+        <div class="sheet-line" data-mode="list">
+            <button id="previous" class="header-btn" title="Voltar à pasta anterior">← Voltar</button>
+            <span id="folder-name"></span>
+            <button id="new-folder" class="header-btn" title="Criar uma pasta">+ Pasta</button>
+        </div>
+        <div class="sheet-line" data-mode="choosing" hidden>
+            <span id="chosen-count" role="status"></span>
+            <button id="choose-all" class="header-btn">Tudo</button>
+            <button id="choose-cancel" class="header-btn">Cancelar</button>
+        </div>
         <ul id="file-list"></ul>
         <p id="sheet-note"></p>
     </div>
@@ -87,6 +95,7 @@
 <script src="line.js"></script>
 <script src="zip.js"></script>
 <script src="files.js"></script>
+<script src="manager.js"></script>
 <script src="editor.js"></script>
 <script src="pictures.js"></script>
 <script src="terminal.js"></script>

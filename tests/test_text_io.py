@@ -138,6 +138,11 @@ def test_files_are_read_and_saved(run):
     assert result["files"] == {"jogo/novo.txt": b"oi", "jogo/p/x.bin": b"\0"}
 
 
+def test_an_empty_folder_reaches_the_program(run):
+    result = run("import os\nprint(os.listdir('fases'))\nopen('fases/1.txt', 'w').write('x')", files={"fases/": ""})
+    assert result["output"] == "[]\n" and result["files"] == {"fases/1.txt": b"x"}
+
+
 def test_own_modules(run):
     result = run("import ajuda\nfrom pacote import outro\nprint(ajuda.x, outro.y)", files={"ajuda.py": "x = 1", "pacote/__init__.py": "", "pacote/outro.py": "y = 2", "imports.py": "erro"})
     assert result["output"] == "1 2\n"

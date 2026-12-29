@@ -11,7 +11,7 @@ async function openZip(data, limit) {
         const size = view.getUint32(at + 24, true), nameSize = view.getUint16(at + 28, true), start = view.getUint32(at + 42, true);
         const name = new TextDecoder(flags & 0x800 ? "utf-8" : "windows-1252").decode(data.subarray(at + 46, at + 46 + nameSize)).replaceAll("\\", "/");
         at += 46 + nameSize + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
-        if (name.endsWith("/")) continue;
+        if (name.endsWith("/")) { files.push({name, data: new Uint8Array()}); continue; }     // a folder
         if (flags & 1) throw new Error("ele tem senha.");
         if (method !== 0 && method !== 8) throw new Error("o tipo de compactação não é aceito.");
         if ((total += size) > limit) throw new Error(`ele passa do limite de ${limit / 2 ** 20} MB.`);
@@ -60,7 +60,7 @@ function makeZip(files) {
         for (const byte of data) crc = CRC[(crc ^ byte) & 255] ^ (crc >>> 8);
         const common = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 0x5821], [4, (crc ^ -1) >>> 0], [4, data.length], [4, data.length], [2, path.length], [2, 0]];
         const header = record([[4, 0x04034b50], ...common]);
-        index.push(record([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, position]]), path);
+        index.push(record([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, name.endsWith("/") ? 16 : 0], [4, position]]), path);
         parts.push(header, path, data);
         position += header.length + path.length + data.length;
     }

@@ -12,7 +12,7 @@
 .cursor { display:inline-block;width:8px;height:1.2em;background:#333;vertical-align:middle;animation:b 1s step-end infinite; }
 @keyframes b { 50% { opacity:0 } }
 .footer { display:flex; }
-#replay:disabled, #download-chosen:disabled { opacity:0.35;cursor:default; }
+#replay:disabled, .sheet-actions .btn:disabled { opacity:0.35;cursor:default; }
 .footer .btn { flex:1;border-radius:0;margin:0;padding:16px;font-size:16px; }
 
 #pictures { flex:0 0 42%;min-height:0;display:flex;align-items:center;background:#fff;border-top:1px solid var(--border); }
@@ -34,7 +34,11 @@
 #sheet-box { background:#fff;width:100%;max-width:560px;max-height:80%;display:flex;flex-direction:column;border-radius:16px 16px 0 0;padding:12px; }
 .sheet-actions { display:flex;gap:8px;align-items:center; }
 .sheet-actions .btn { flex:1;width:auto;margin:0;padding:12px 8px;font-size:15px; }
-#file-list { list-style:none;overflow-y:auto;margin:8px 0; }
+.sheet-line { display:flex;align-items:center;gap:4px;margin-top:8px;font-size:14px;color:var(--secondary-text);border-bottom:1px solid var(--border); }
+.sheet-line span { flex:1;min-width:0;padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.sheet-line .header-btn { flex:none; }
+#file-list { list-style:none;overflow-y:auto;margin:0 0 8px; }
+#file-list .empty { padding:12px 8px;font-size:14px;color:var(--secondary-text); }
 #file-list li { display:flex;align-items:center;border-bottom:1px solid var(--border); }
 #file-list .open { flex:1;min-width:0;justify-content:space-between;color:var(--text);font-weight:400;text-align:left; }
 #file-list label.open { cursor:pointer; }
@@ -86,8 +90,6 @@
     #pad .pad-left button, #pad .pad-right button { height:min(42px, calc((100dvh - 60px - env(safe-area-inset-bottom)) / var(--rows) - 4px));border-radius:10px;font-size:17px; }
 }
 .status { color:var(--secondary-text);font-style:italic; }
-#folder-path { display:flex;align-items:center;gap:8px;font-size:14px;color:var(--secondary-text); }
-#folder-path:empty { display:none; }
 #install { position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;display:grid;grid-template-columns:1fr auto;align-items:start;gap:12px 8px;margin:auto;max-width:400px;padding:16px;border-radius:12px;background:#25313d;color:#fff;font-size:15px;line-height:1.45;box-shadow:0 4px 16px rgba(0,0,0,0.3); }
 #install[hidden] { display:none; }
 #install .header-btn { color:#fff;margin:-8px -8px 0 0; }

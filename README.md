@@ -6,7 +6,7 @@ An online Python editor, made first for phones, where the programs run **in the 
 - **Games and windows**: pygame, turtle, tkinter and matplotlib, with mouse, touch, keyboard and sound. Programs are not changed: a normal `while True:` works.
 - **Scientific packages**, downloaded when they are first used: NumPy, SciPy, pandas, scikit-learn, scikit-image, statsmodels, SymPy, matplotlib and Pillow.
 - **Step-by-step view** of the last execution, by [python-program-visualizer](https://github.com/ltdufpb/python-program-visualizer).
-- **Files stay on the device**, in the browser, up to 100 MB. ZIP files and folders can be sent and downloaded. To share a game, choose its programs, images and sounds and download them in one ZIP: whoever receives it sends it to PyPAM2, where it becomes a folder.
+- **Files stay on the device**, in the browser, up to 100 MB. ZIP files and folders can be sent and downloaded. To share a game, download its folder, which becomes a ZIP: whoever receives it sends it to PyPAM2, which opens it as it is, in the folder that is open.
 
 [PyPAM1](https://github.com/ltdufpb/pypam) is the online platform: it runs the programs on the server and has login. PyPAM2, the offline platform, began as a fork of it. Both have the same goal, to be a platform for learning, but they work in ways too different to share a repository.
 
@@ -34,6 +34,7 @@ Add the name to `PACKAGES` in `build.py`, if [Pyodide has it](https://pyodide.or
 | :--- | :--- |
 | `build.py` | creates `site/`, which is all that gets published |
 | `web/` | the page |
+| `web/files.js`, `manager.js` | the files of the student, in the storage of the browser, and the list where they are managed |
 | `web/worker.js`, `python.js`, `channel.js` | Python runs in another thread, and talks to the page through shared memory |
 | `web/dom.js`, `screen.js`, `sound.js` | pygame: its real code draws on an imitation of a page, and the frames, events and sound go through the shared memory |
 | `native/blit.c`, `web/fast_blit.js` | makes the drawing of transparent images faster |

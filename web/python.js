@@ -99,11 +99,11 @@ export class Python {
   putFiles(files) {
     const { FS } = this.pyodide;
     FS.mkdirTree("/app"); FS.mkdirTree("/home/aluno");
-    // In order of name, so that os.listdir() gives a predictable order.
+    // In order of name, so that os.listdir() gives a predictable order. An empty folder is a name that ends in "/".
     for (const { name, data } of [...files].sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const path = `/app/${name}`;
       FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
-      FS.writeFile(path, data);
+      if (!name.endsWith("/")) FS.writeFile(path, data);
     }
   }
 
