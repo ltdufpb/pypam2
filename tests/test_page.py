@@ -415,6 +415,61 @@ def test_moving_and_removing_several(both):
     assert both.files() == ["Cobra/", "Cobra/som.wav", "outra/", "programa.py", "som.wav"] and both.evaluate("current") == "programa.py"
 
 
+def test_dragging_to_move(page):
+    page.evaluate("writeFiles(['a.txt', 'jogo/b.txt', 'jogo/img/1.png'].map((name) => ({name, data: encode(name)})))")
+    page.click("#file-button")
+    page.drag_and_drop("button[aria-label='Abrir a.txt']", "button[aria-label='Abrir a pasta jogo/']")
+    page.until("listFiles().then((files) => files.some(({name}) => name === 'jogo/a.txt'))")
+    page.until("byId('file-list').children.length === 2")
+    # To itself, or to a file, nothing happens.
+    page.drag_and_drop("button[aria-label='Abrir a pasta jogo/']", "button[aria-label='Baixar a pasta jogo/']")
+    page.drag_and_drop("button[aria-label='Abrir a pasta jogo/']", "button[aria-label='Abrir programa.py']")
+    assert page.files() == ["jogo/a.txt", "jogo/b.txt", "jogo/img/1.png", "programa.py"]
+    open_folder(page, "jogo")
+    page.drag_and_drop("button[aria-label='Abrir a pasta img/']", "#previous")
+    page.until("listFiles().then((files) => files.some(({name}) => name === 'img/1.png'))")
+    assert page.files() == ["img/1.png", "jogo/a.txt", "jogo/b.txt", "programa.py"]
+    assert not page.evaluate("document.querySelectorAll('.target').length")
+
+
+DROP = """([selector, files]) => {
+    const transfer = new DataTransfer(), element = document.querySelector(selector);
+    for (const [name, data] of files) transfer.items.add(new File([new Uint8Array(data)], name));
+    return ["dragover", "drop"].map((type) => !element.dispatchEvent(new DragEvent(type, {dataTransfer: transfer, bubbles: true, cancelable: true})));
+}"""
+
+
+def test_dropping_files_of_the_computer(page):
+    page.evaluate("writeFile('jogo/', new Uint8Array())")
+    page.click("#file-button")
+    drop = lambda selector, files: page.evaluate(DROP, [selector, [[name, list(data)] for name, data in files.items()]])
+    assert drop("#file-list", {"a.txt": b"a", "b.txt": b"b"}) == [True, True]
+    page.until("byId('file-list').children.length === 4")
+    drop("button[aria-label='Abrir a pasta jogo/']", {"pacote.zip": zipped({"main.txt": "x", "img/1.png": "y"})})
+    page.until("listFiles().then((files) => files.length === 6)")
+    assert page.files() == ["a.txt", "b.txt", "jogo/", "jogo/img/1.png", "jogo/main.txt", "programa.py"]
+    # Out of place, the browser does not leave the page.
+    page.click("#close-sheet")
+    assert drop("#run", {"c.txt": b"c"}) == [True, True] and len(page.files()) == 6
+
+
+@pytest.mark.skipif(KIND != "chromium", reason="only Chromium lets a test drop real files")
+def test_dropping_a_folder_of_the_computer(page, tmp_path):
+    for name in ("jogo/main.txt", "jogo/img/1.png", "jogo/.git/config", "jogo/img/fundo/2.png"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(name)
+    for i in range(130):        # more than the browser gives at a time
+        (tmp_path / f"jogo/img/fase{i}.txt").write_text("x")
+    (tmp_path / "solto.txt").write_text("x")
+    page.click("#file-button")
+    box, session = page.locator("#file-list").bounding_box(), page.context.new_cdp_session(page.page)
+    for kind in ("dragEnter", "dragOver", "drop"):
+        session.send("Input.dispatchDragEvent", {"type": kind, "x": box["x"] + 20, "y": box["y"] + 20, "data": {
+            "items": [], "files": [str(tmp_path / "jogo"), str(tmp_path / "solto.txt")], "dragOperationsMask": 1}})
+    page.until("listFiles().then((files) => files.length === 135)")
+    assert {"jogo/main.txt", "jogo/img/1.png", "jogo/img/fundo/2.png", "solto.txt", "programa.py"} < set(page.files())
+
+
 @pytest.mark.parametrize("width", [320, 390, 1280])
 def test_the_list_of_files_fits_in_the_screen(browser, server, width):
     opening = opened(browser, server, width < 800, width)

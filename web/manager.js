@@ -59,6 +59,8 @@ function choice(path, label) {
 function folderRow(path, size) {
     const item = document.createElement("li"), name = lastPart(path), label = [span(`📁 ${name}`), span(shownSize(size))];
     const open = button(label, `Abrir a pasta ${name}/`, () => openFolder(path), "open");
+    canMove(item, path);
+    canReceive(item, () => path);
     open.disabled = mode === "moving" && moving.includes(path);
     if (mode === "choosing") item.append(choice(path, label));
     else if (mode === "moving") item.append(open);
@@ -73,6 +75,7 @@ function fileRow(name, size) {
     const item = document.createElement("li"), label = [span(lastPart(name)), span(shownSize(size))];
     item.classList.toggle("current", name === current);
     const open = button(label, `Abrir ${name}`, () => openFile(name), "open");
+    canMove(item, name);
     open.disabled = mode === "moving";
     if (mode === "choosing") item.append(choice(name, label));
     else if (mode === "moving") item.append(open);
@@ -109,7 +112,7 @@ async function showList() {
     const used = files.reduce((total, {data}) => total + data.length, 0);
     byId("sheet-note").textContent = mode === "choosing" ? "Para um jogo chegar dentro de uma pasta, marque a pasta inteira. Quem receber o ZIP toca em Enviar para abri-lo no PyPAM2."
         : mode === "moving" ? `Abra a pasta de destino e toque em Mover para cá. ${moving.length === 1 ? `Será movido: ${lastPart(moving[0])}` : `Serão movidos ${moving.length} itens`}.`
-        : `${shownSize(used)} de ${MAX_BYTES / 2 ** 20} MB. Os arquivos ficam só neste aparelho e neste navegador. Baixe os importantes. Um ZIP enviado é aberto na pasta atual.`;
+        : `${shownSize(used)} de ${MAX_BYTES / 2 ** 20} MB. Os arquivos ficam só neste aparelho e neste navegador. Baixe os importantes. Um ZIP enviado é aberto na pasta atual.${WITH_MOUSE ? " Arraste arquivos para uma pasta, ou do computador para cá." : ""}`;
 }
 
 function askName(message, suggestion) {
@@ -204,8 +207,10 @@ function moveChosen() {
     return setMode("moving");
 }
 
+const move = (paths, destination) => relocate(paths.map((path) => [path, destination + path.slice(parentOf(path).length)]));
+
 async function moveHere() {
-    if (await relocate(moving.map((path) => [path, folder + path.slice(parentOf(path).length)]))) return setMode("list");
+    if (await move(moving, folder)) return setMode("list");
 }
 
 function cancelMoving() {
@@ -258,4 +263,76 @@ for (const id of ["upload", "upload-directory"]) {
         await saveCurrent();
         await receiveUpload(chosen);
     };
+}
+
+// Dragging, on computers: rows move to a folder, and files of the computer are sent
+
+const WITH_MOUSE = matchMedia("(pointer: fine)").matches;
+let dragged = null;     // the path of the row
+
+function canMove(item, path) {
+    item.draggable = WITH_MOUSE && mode === "list";
+    item.ondragstart = (event) => {
+        dragged = path;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", path);
+    };
+    item.ondragend = () => { dragged = null; showTarget(null); };
+}
+
+function showTarget(element) {
+    document.querySelector(".target")?.classList.remove("target");
+    element?.classList.add("target");
+}
+
+// destination: a function that gives the folder, because the open one changes
+function canReceive(element, destination) {
+    const accepts = ({dataTransfer}) => mode === "list" && (dragged === null ? dataTransfer.types.includes("Files")
+        : parentOf(dragged) !== destination() && !belongs(destination(), dragged));
+    element.ondragover = (event) => {
+        if (!accepts(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        showTarget(element);
+    };
+    element.ondrop = async (event) => {
+        if (!accepts(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        showTarget(null);
+        const path = dragged, where = destination();
+        dragged = null;
+        if (path !== null) return await move([path], where) && showList();
+        const files = await dropped(event.dataTransfer).catch(() => alert("Não foi possível ler esses arquivos."));
+        await saveCurrent();
+        if (files) await receiveUpload(files, where);
+    };
+}
+canReceive(byId("previous"), () => parentOf(folder));
+canReceive(byId("sheet"), () => folder);
+byId("sheet").ondragleave = (event) => { if (!event.relatedTarget) showTarget(null); };
+
+// What nothing accepted. The browser would leave the page to show the file.
+for (const name of ["dragover", "drop"]) {
+    addEventListener(name, (event) => {
+        showTarget(null);
+        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+    });
+}
+
+// Files and folders of the computer. All the entries are taken at once, because the browser empties the list after the event.
+async function dropped(transfer) {
+    const read = async (entry) => {
+        if (entry.isFile) return [{path: entry.fullPath.slice(1), file: await new Promise((resolve, reject) => entry.file(resolve, reject))}];
+        const reader = entry.createReader(), found = [];
+        for (let some = null; !some || some.length;) {      // a folder comes in parts
+            some = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+            found.push(...some);
+        }
+        return (await Promise.all(found.map(read))).flat();
+    };
+    return (await Promise.all([...transfer.items].filter(({kind}) => kind === "file").map((item) => {
+        const entry = item.webkitGetAsEntry?.(), file = item.getAsFile();
+        return entry ? read(entry) : [{path: file.name, file}];
+    }))).flat();
 }

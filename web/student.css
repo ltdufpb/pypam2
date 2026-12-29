@@ -39,6 +39,9 @@
 .sheet-line .header-btn { flex:none; }
 #file-list { list-style:none;overflow-y:auto;margin:0 0 8px; }
 #file-list .open:disabled { opacity:0.45; }
+/* Where what is being dragged will go */
+#file-list .target, .sheet-line .target { background:#cfe8fb; }
+#sheet.target #sheet-box { outline:3px dashed var(--primary);outline-offset:-3px; }
 #file-list .empty { padding:12px 8px;font-size:14px;color:var(--secondary-text); }
 #file-list li { display:flex;align-items:center;border-bottom:1px solid var(--border); }
 #file-list .open { flex:1;min-width:0;justify-content:space-between;color:var(--text);font-weight:400;text-align:left; }
