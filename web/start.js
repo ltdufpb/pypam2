@@ -4,6 +4,7 @@ const BUTTONS = {
     "new-file": newFile, "upload-file": () => byId("upload").click(), "upload-folder": () => byId("upload-directory").click(), "close-sheet": closeSheet,
     "previous": () => openFolder(parentOf(folder)), "new-folder": newFolder,
     "choose": () => setMode("choosing"), "choose-all": chooseAll, "choose-cancel": () => setMode("list"), "download-chosen": downloadChosen,
+    "move-chosen": moveChosen, "remove-chosen": removeChosen, "move-here": moveHere, "move-cancel": cancelMoving,
 };
 for (const [id, action] of Object.entries(BUTTONS)) byId(id).onclick = () => action();
 // Phones have no folders to send; their browsers show the option but it does nothing.

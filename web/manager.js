@@ -1,6 +1,7 @@
 // The list of files, where the student creates, renames, moves, sends and downloads them.
 let folder = "";        // the open one: "" or "jogo/"
-let mode = "list";      // or "choosing", when the rows have boxes
+let mode = "list";      // or "choosing", when the rows have boxes, or "moving", when the student looks for the destination
+let moving = [];        // the paths that will move
 
 async function openSheet() {
     await saveCurrent();
@@ -57,8 +58,12 @@ function choice(path, label) {
 
 function folderRow(path, size) {
     const item = document.createElement("li"), name = lastPart(path), label = [span(`📁 ${name}`), span(shownSize(size))];
+    const open = button(label, `Abrir a pasta ${name}/`, () => openFolder(path), "open");
+    open.disabled = mode === "moving" && moving.includes(path);
     if (mode === "choosing") item.append(choice(path, label));
-    else item.append(button(label, `Abrir a pasta ${name}/`, () => openFolder(path), "open"),
+    else if (mode === "moving") item.append(open);
+    else item.append(open,
+        button("✎", `Renomear a pasta ${name}/`, () => rename(path)),
         button("⤓", `Baixar a pasta ${name}/`, () => downloadZip(name, [path])),
         button("✕", `Excluir a pasta ${name}/`, () => remove([path])));
     return item;
@@ -67,8 +72,11 @@ function folderRow(path, size) {
 function fileRow(name, size) {
     const item = document.createElement("li"), label = [span(lastPart(name)), span(shownSize(size))];
     item.classList.toggle("current", name === current);
+    const open = button(label, `Abrir ${name}`, () => openFile(name), "open");
+    open.disabled = mode === "moving";
     if (mode === "choosing") item.append(choice(name, label));
-    else item.append(button(label, `Abrir ${name}`, () => openFile(name), "open"),
+    else if (mode === "moving") item.append(open);
+    else item.append(open,
         button("✎", `Renomear ${name}`, () => rename(name)),
         button("⤓", `Baixar ${name}`, () => download(name)),
         button("✕", `Excluir ${name}`, () => remove([name])));
@@ -97,8 +105,10 @@ async function showList() {
     byId("folder-name").textContent = withoutSlash(folder) || "Meus arquivos";
     for (const part of document.querySelectorAll("#sheet [data-mode]")) part.hidden = !part.dataset.mode.split(" ").includes(mode);
     if (mode === "choosing") showChosen();
+    byId("move-here").disabled = mode === "moving" && parentOf(moving[0]) === folder;
     const used = files.reduce((total, {data}) => total + data.length, 0);
     byId("sheet-note").textContent = mode === "choosing" ? "Para um jogo chegar dentro de uma pasta, marque a pasta inteira. Quem receber o ZIP toca em Enviar para abri-lo no PyPAM2."
+        : mode === "moving" ? `Abra a pasta de destino e toque em Mover para cá. ${moving.length === 1 ? `Será movido: ${lastPart(moving[0])}` : `Serão movidos ${moving.length} itens`}.`
         : `${shownSize(used)} de ${MAX_BYTES / 2 ** 20} MB. Os arquivos ficam só neste aparelho e neste navegador. Baixe os importantes. Um ZIP enviado é aberto na pasta atual.`;
 }
 
@@ -125,7 +135,8 @@ async function newFile() {
 
 async function newFolder() {
     const name = askName("Nome da nova pasta:", ""), path = `${folder}${name}/`;
-    if (name && available(await listFiles(), path) && await writeFile(path, new Uint8Array())) return showList();
+    if (!name || !available(await listFiles(), path) || !await writeFile(path, new Uint8Array())) return;
+    return mode === "moving" ? openFolder(path) : showList();
 }
 
 async function rename(path) {
@@ -182,6 +193,23 @@ async function downloadChosen() {
     const name = askName("Nome do arquivo ZIP:", one || lastPart(folder) || "projeto");
     if (!name) return;
     await downloadZip(name.replace(/\.zip$/i, ""), paths);
+    return setMode("list");
+}
+
+const removeChosen = () => remove(chosenPaths());
+
+// Moving. The destination is the folder that the student opens.
+function moveChosen() {
+    moving = chosenPaths();
+    return setMode("moving");
+}
+
+async function moveHere() {
+    if (await relocate(moving.map((path) => [path, folder + path.slice(parentOf(path).length)]))) return setMode("list");
+}
+
+function cancelMoving() {
+    folder = parentOf(moving[0]);
     return setMode("list");
 }
 

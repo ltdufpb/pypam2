@@ -139,8 +139,8 @@ def phone(browser, server):
     yield from opened(browser, server, True)
 
 
-def opened(browser, server, small):
-    options = {"viewport": {"width": 390, "height": 780}, "has_touch": True, "device_scale_factor": 2} if small else {"viewport": {"width": 1280, "height": 800}}
+def opened(browser, server, small, width=390):
+    options = {"viewport": {"width": width, "height": 780}, "has_touch": True, "device_scale_factor": 2} if small else {"viewport": {"width": 1280, "height": 800}}
     if small and KIND != "firefox":
         options["is_mobile"] = True
     context = browser.new_context(**options)
@@ -317,6 +317,123 @@ def test_folders(both):
     both.until("listFiles().then((files) => files.length === 1)")
     both.told('Excluir a pasta "jogo"?')
     assert both.inner_text("#folder-name") == "Meus arquivos"
+
+
+def test_renaming_a_folder(both):
+    both.evaluate("writeFiles([['jogo/main.py', 'print(1)'], ['jogo/img/a.txt', 'x'], ['jogo/vazia/', ''], ['jogo2/b.txt', 'x']].map(([name, text]) => ({name, data: encode(text)})))")
+    both.click("#file-button")
+    open_folder(both, "jogo")
+    both.click("button[aria-label='Abrir jogo/main.py']")
+    both.until("current === 'jogo/main.py'")
+    both.click(".cm-content")
+    both.keyboard.press("Home")
+    both.keyboard.type("print(open('img/a.txt').read())\n")
+    both.click("#file-button")
+    both.click("#previous")
+    for name, answer in {"jogo2": '"jogo2" já existe.', "x/y": "Nome inválido."}.items():
+        both.answers = [name]
+        both.click("button[aria-label='Renomear a pasta jogo/']")
+        both.told(answer)
+    both.answers = ["n" * 245]      # the files inside would have names that are too long
+    both.click("button[aria-label='Renomear a pasta jogo/']")
+    both.told("é comprido demais")
+    assert both.files() == ["jogo/img/a.txt", "jogo/main.py", "jogo/vazia/", "jogo2/b.txt", "programa.py"]
+    both.answers = ["Meu jogo"]
+    both.click("button[aria-label='Renomear a pasta jogo/']")
+    both.until("current === 'Meu jogo/main.py'")
+    assert both.files() == ["Meu jogo/img/a.txt", "Meu jogo/main.py", "Meu jogo/vazia/", "jogo2/b.txt", "programa.py"]
+    # The editor keeps its text and what can be undone, and saves with the new name.
+    both.click("#close-sheet")
+    assert both.inner_text("#file-name") == "Meu jogo/main.py"
+    both.start()
+    assert both.finish().startswith("x\n1\n")
+    both.click("#back")
+    both.click(".cm-content")
+    for _ in range(3):      # the line, its end and what was typed
+        both.keyboard.press("ControlOrMeta+z")
+    both.until("readFile('Meu jogo/main.py').then(({data}) => asText(data) === 'print(1)')")
+    assert len(both.files()) == 5
+    both.reload()
+    both.until("typeof current === 'string' && current === 'Meu jogo/main.py'")
+
+
+def test_moving_and_removing_several(both):
+    both.evaluate("writeFiles(['cobra.py', 'som.wav', 'img/1.png', 'img/2/3.png', 'outra/som.wav'].map((name) => ({name, data: encode(name)})))")
+    both.click("#file-button")
+    both.click("button[aria-label='Abrir cobra.py']")
+    both.until("current === 'cobra.py'")
+    both.click("#file-button")
+    both.click("#choose")
+    assert both.is_disabled("#move-chosen") and both.is_disabled("#remove-chosen")
+    for path in ("cobra.py", "som.wav", "img/"):
+        both.check(f"#file-list input[value='{path}']")
+    both.click("#move-chosen")
+    # Not to the same folder, nor to inside itself, nor over another file.
+    assert both.is_disabled("#move-here") and both.is_disabled("button[aria-label='Abrir a pasta img/']") and both.is_disabled("button[aria-label='Abrir cobra.py']")
+    before = both.files()
+    both.evaluate("relocate([['img/', 'img/2/img/']])")
+    both.told("dentro dela mesma")
+    open_folder(both, "outra")
+    both.click("#move-here")
+    both.told('"outra/som.wav" já existe.')
+    assert both.files() == before
+    both.click("#previous")
+    both.answers = ["Cobra"]
+    both.click("#new-folder")       # and it is already open
+    both.until("folder === 'Cobra/'")
+    both.click("#move-here")
+    both.until("current === 'Cobra/cobra.py'")
+    both.wait_for_selector("#file-actions", state="visible")
+    assert both.files() == ["Cobra/", "Cobra/cobra.py", "Cobra/img/1.png", "Cobra/img/2/3.png", "Cobra/som.wav", "outra/som.wav", "programa.py"]
+    assert both.evaluate("readFile('Cobra/img/2/3.png').then(({data}) => asText(data))") == "img/2/3.png"
+    # The only file of a folder goes to the root, and the folder stays.
+    both.click("#previous")
+    open_folder(both, "outra")
+    both.click("#choose")
+    both.click("#choose-all")
+    both.click("#move-chosen")
+    both.click("#previous")
+    both.click("#move-here")
+    both.until("listFiles().then((files) => files.some(({name}) => name === 'som.wav') && files.some(({name}) => name === 'outra/'))")
+    # Giving up goes back to where the files are.
+    open_folder(both, "Cobra")
+    both.click("#choose")
+    both.check("#file-list input[value='Cobra/img/']")
+    both.click("#move-chosen")
+    both.click("#previous")
+    both.click("#move-cancel")
+    both.until("folder === 'Cobra/' && mode === 'list'")
+    both.click("#choose")
+    both.check("#file-list input[value='Cobra/img/']")
+    both.check("#file-list input[value='Cobra/cobra.py']")
+    both.answers = [False]
+    both.click("#remove-chosen")
+    both.told("Excluir os 2 itens marcados, com 3 arquivos?")
+    assert len(both.files()) == 8
+    both.click("#remove-chosen")
+    both.until("listFiles().then((files) => files.length === 5)")
+    assert both.files() == ["Cobra/", "Cobra/som.wav", "outra/", "programa.py", "som.wav"] and both.evaluate("current") == "programa.py"
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+def test_the_list_of_files_fits_in_the_screen(browser, server, width):
+    opening = opened(browser, server, width < 800, width)
+    page = next(opening)
+    long = "um_nome_de_arquivo_muito_comprido_para_caber_na_tela"
+    page.evaluate("(long) => writeFiles([`${long}/${long}/a.py`, `${long}/${long}.txt`, `${long}/b.py`].map((name) => ({name, data: new Uint8Array(5000)})))", long)
+    page.click("#file-button")
+    open_folder(page, long)
+    fits = """[...document.querySelectorAll('#sheet-box *')].filter((one) => one.offsetParent && !one.closest('span')).every((one) => {
+        const {left, right} = one.getBoundingClientRect(), box = byId('sheet-box').getBoundingClientRect();
+        return left >= box.left && right <= box.right && (one.scrollWidth <= one.clientWidth || !one.matches('button'));
+    })"""
+    assert page.evaluate(fits)
+    page.click("#choose")
+    page.click("#choose-all")
+    assert page.evaluate(fits)
+    page.click("#move-chosen")
+    assert page.evaluate(fits)
+    next(opening, None)
 
 
 def test_sharing_a_game_in_a_zip(both):

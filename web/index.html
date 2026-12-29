@@ -71,8 +71,14 @@
         </div>
         <div class="sheet-actions" id="choose-actions" data-mode="choosing" hidden>
             <button id="download-chosen" class="btn btn-primary">Baixar ZIP</button>
+            <button id="move-chosen" class="btn btn-secondary">Mover</button>
+            <button id="remove-chosen" class="btn btn-secondary">Excluir</button>
         </div>
-        <div class="sheet-line" data-mode="list">
+        <div class="sheet-actions" data-mode="moving" hidden>
+            <button id="move-here" class="btn btn-primary">Mover para cá</button>
+            <button id="move-cancel" class="btn btn-secondary">Cancelar</button>
+        </div>
+        <div class="sheet-line" data-mode="list moving">
             <button id="previous" class="header-btn" title="Voltar à pasta anterior">← Voltar</button>
             <span id="folder-name"></span>
             <button id="new-folder" class="header-btn" title="Criar uma pasta">+ Pasta</button>

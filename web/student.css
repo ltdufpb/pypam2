@@ -38,6 +38,7 @@
 .sheet-line span { flex:1;min-width:0;padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .sheet-line .header-btn { flex:none; }
 #file-list { list-style:none;overflow-y:auto;margin:0 0 8px; }
+#file-list .open:disabled { opacity:0.45; }
 #file-list .empty { padding:12px 8px;font-size:14px;color:var(--secondary-text); }
 #file-list li { display:flex;align-items:center;border-bottom:1px solid var(--border); }
 #file-list .open { flex:1;min-width:0;justify-content:space-between;color:var(--text);font-weight:400;text-align:left; }
